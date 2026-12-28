@@ -104,11 +104,15 @@ public class HeadCache {
         // Only schedule a new asynchronous fetch if one isn't already pending.
         if (pendingRequests.putIfAbsent(cacheKey, true) == null) {
             Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-                BaseComponent[] head = skinSource.getHead(player, overlay);
-                if (head != null && head.length > 0 && plugin.isEnabled()) {
-                    cache.put(cacheKey, new CachedHead(uuid, head, overlay, System.currentTimeMillis()));
+                try {
+                    BaseComponent[] head = skinSource.getHead(player, overlay);
+                    if (head != null && head.length > 0 && plugin.isEnabled()) {
+                        cache.put(cacheKey, new CachedHead(uuid, head, overlay, System.currentTimeMillis()));
+                    }
+                } finally {
+                    // getHead throws when the skin can't be downloaded; clear the entry so it can be retried.
+                    pendingRequests.remove(cacheKey);
                 }
-                pendingRequests.remove(cacheKey);
             });
         }
 
